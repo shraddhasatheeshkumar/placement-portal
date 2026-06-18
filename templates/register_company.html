@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Register Company - PlaceMe{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:900px">
+  <div class="row g-0 shadow-lg rounded-4 overflow-hidden">
+    <div class="col-md-4 d-none d-md-flex flex-column justify-content-center p-4 text-white" style="background:linear-gradient(135deg,#111827,#374151)">
+      <h3 class="fw-bold mb-3">Hire the Best! 🏢</h3>
+      <p class="opacity-75">Connect with skilled students from top colleges.</p>
+      <ul class="list-unstyled mt-3">
+        <li class="mb-2">🎯 Targeted Recruitment</li>
+        <li class="mb-2">📁 Easy Application Mgmt</li>
+        <li class="mb-2">⚡ Fast & Efficient</li>
+      </ul>
+      <div class="alert alert-warning mt-3 small">📋 Requires admin approval before login.</div>
+    </div>
+    <div class="col-md-8 bg-white p-5">
+      <h4 class="fw-bold mb-1">Company Registration</h4>
+      <p class="text-muted mb-4">Tell us about your company</p>
+      <form method="POST" id="coForm" novalidate>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Company Name <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" required placeholder="Acme Corp"></div>
+          <div class="col-md-6"><label class="form-label">Company Email <span class="text-danger">*</span></label><input type="email" name="email" class="form-control" required placeholder="hr@acmecorp.com"></div>
+          <div class="col-md-6"><label class="form-label">Password <span class="text-danger">*</span></label><input type="password" name="password" id="pw1" class="form-control" required minlength="6"></div>
+          <div class="col-md-6"><label class="form-label">Confirm Password <span class="text-danger">*</span></label><input type="password" name="confirm_password" id="pw2" class="form-control" required></div>
+          <div class="col-md-6"><label class="form-label">Industry</label><select name="industry" class="form-select"><option value="">Select Industry</option>{% for i in ['IT/Software','Finance','Consulting','Ecommerce','Healthcare','Startup','Manufacturing','Other'] %}<option>{{ i }}</option>{% endfor %}</select></div>
+          <div class="col-md-6"><label class="form-label">Website</label><input type="url" name="website" class="form-control" placeholder="https://..."></div>
+          <div class="col-12"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3" placeholder="Tell students about your company..."></textarea></div>
+          <div class="col-12"><button type="submit" class="btn btn-dark w-100">Register Company →</button></div>
+        </div>
+      </form>
+      <p class="text-center text-muted small mt-3">Already registered? <a href="{{ url_for('login') }}">Login here</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('coForm').addEventListener('submit', function(e) {
+    if (document.getElementById('pw1').value !== document.getElementById('pw2').value) {
+        e.preventDefault(); alert('Passwords do not match!');
+    }
+});
+</script>
+{% endblock %}

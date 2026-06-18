@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Applications - PlaceMe{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <a href="{{ url_for('company_dashboard') }}" class="btn btn-outline-secondary btn-sm mb-3">← Back</a>
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div><h4 class="fw-bold mb-1">👥 Applications for</h4><h5 class="text-primary mb-1">{{ drive.title }}</h5><p class="text-muted">{{ drive.role }} · {{ drive.package or '—' }} · Min CGPA: {{ drive.eligibility_cgpa or 'Any' }}</p></div>
+        <div class="text-center card border-0 shadow-sm p-3"><div class="fs-2 fw-bold text-primary">{{ applications|length }}</div><div class="text-muted small">Applicants</div></div>
+    </div>
+    <div class="d-flex gap-2 mb-3 flex-wrap">
+        <button class="btn btn-sm btn-primary ftab active" onclick="filterApps('all',this)">All</button>
+        <button class="btn btn-sm btn-outline-secondary ftab" onclick="filterApps('applied',this)">⏳ Applied</button>
+        <button class="btn btn-sm btn-outline-warning ftab" onclick="filterApps('shortlisted',this)">⭐ Shortlisted</button>
+        <button class="btn btn-sm btn-outline-success ftab" onclick="filterApps('selected',this)">🎉 Selected</button>
+        <button class="btn btn-sm btn-outline-danger ftab" onclick="filterApps('rejected',this)">❌ Rejected</button>
+    </div>
+    {% if applications %}
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light"><tr><th>#</th><th>Student</th><th>Branch</th><th>CGPA</th><th>Phone</th><th>Applied</th><th>Status</th><th>Update</th></tr></thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr data-status="{{ app.status.lower() }}">
+                        <td>{{ loop.index }}</td>
+                        <td><div class="d-flex align-items-center gap-2"><div class="avatar-xs">{{ app.student.name[0] }}</div><div><strong>{{ app.student.name }}</strong><br><small>{{ app.student.email }}</small></div></div></td>
+                        <td>{{ app.student.branch or '—' }}</td>
+                        <td>{% if app.student.cgpa %}<span class="badge {{ 'bg-success' if app.student.cgpa >= (drive.eligibility_cgpa or 0) else 'bg-warning text-dark' }}">{{ app.student.cgpa }}</span>{% else %}—{% endif %}</td>
+                        <td>{{ app.student.phone or '—' }}</td>
+                        <td>{{ app.applied_at.strftime('%d %b %Y') }}</td>
+                        <td><span class="badge status-{{ app.status.lower() }}">{{ app.status }}</span></td>
+                        <td>
+                            <form method="POST" action="{{ url_for('update_application_status', app_id=app.id) }}" class="d-flex gap-1">
+                                <select name="status" class="form-select form-select-sm" style="width:130px">{% for s in ['Applied','Shortlisted','Selected','Rejected'] %}<option {{ 'selected' if app.status == s }}>{{ s }}</option>{% endfor %}</select>
+                                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}<div class="text-center py-5"><div class="fs-1">👥</div><h5>No applications yet</h5></div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function filterApps(status, btn) {
+    document.querySelectorAll('.ftab').forEach(t => { t.classList.remove('btn-primary'); t.classList.add('btn-outline-secondary'); });
+    btn.classList.remove('btn-outline-secondary'); btn.classList.add('btn-primary');
+    document.querySelectorAll('tbody tr').forEach(row => { row.style.display = (status === 'all' || row.dataset.status === status) ? '' : 'none'; });
+}
+</script>
+{% endblock %}

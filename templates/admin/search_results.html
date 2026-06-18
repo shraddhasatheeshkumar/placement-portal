@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Search - PlaceMe{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary btn-sm mb-3">← Back</a>
+    <h4 class="fw-bold mb-4">🔍 Search</h4>
+    <div class="card border-0 shadow-sm p-4 mb-4">
+        <form method="GET">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Query</label>
+                    <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Name, email, phone...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Type</label>
+                    <select name="type" class="form-select">
+                        <option value="students" {{ 'selected' if search_type == 'students' }}>Students</option>
+                        <option value="companies" {{ 'selected' if search_type == 'companies' }}>Companies</option>
+                        <option value="all" {{ 'selected' if search_type == 'all' }}>Both</option>
+                    </select>
+                </div>
+                {% if search_type != 'companies' %}
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Branch</label>
+                    <select name="branch" class="form-select">
+                        <option value="">All</option>
+                        {% for b in ['CSE','IT','ECE','EEE','MECH','CIVIL','MBA','MCA'] %}
+                        <option {{ 'selected' if branch == b }}>{{ b }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fw-semibold">Min CGPA</label>
+                    <input type="number" name="min_cgpa" value="{{ min_cgpa }}" step="0.1" min="0" max="10" class="form-control" placeholder="7.0">
+                </div>
+                {% endif %}
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Search</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% if search_type in ('students', 'all') %}
+    <h5 class="fw-bold mb-2">🎒 Students ({{ students|length }})</h5>
+    {% if students %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>ID</th><th>Name</th><th>Branch</th><th>CGPA</th><th>Phone</th><th>Status</th><th>Apps</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td>{{ s.id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="avatar-xs">{{ s.name[0] }}</div>
+                                <div><strong>{{ s.name }}</strong><br><small>{{ s.email }}</small></div>
+                            </div>
+                        </td>
+                        <td>{{ s.branch or '—' }}</td>
+                        <td>
+                            {% if s.cgpa %}
+                            <span class="badge {{ 'bg-success' if s.cgpa >= 7 else 'bg-warning text-dark' }}">{{ s.cgpa }}</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ s.phone or '—' }}</td>
+                        <td><span class="badge {{ 'bg-success' if s.is_active else 'bg-danger' }}">{{ 'Active' if s.is_active else 'Blacklisted' }}</span></td>
+                        <td>{{ s.applications|length }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('toggle_student', student_id=s.id) }}">
+                                <button class="btn btn-sm {{ 'btn-warning' if s.is_active else 'btn-success' }}">
+                                    {{ '🚫 Blacklist' if s.is_active else '✅ Activate' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info mb-4">No students found.</div>
+    {% endif %}
+    {% endif %}
+
+    {% if search_type in ('companies', 'all') %}
+    <h5 class="fw-bold mb-2">🏢 Companies ({{ companies|length }})</h5>
+    {% if companies %}
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>Name</th><th>Email</th><th>Industry</th><th>Drives</th><th>Approval</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% for c in companies %}
+                    <tr>
+                        <td><strong>{{ c.name }}</strong></td>
+                        <td>{{ c.email }}</td>
+                        <td>{{ c.industry or '—' }}</td>
+                        <td>{{ c.drives|length }}</td>
+                        <td><span class="badge {{ 'bg-success' if c.is_approved else 'bg-warning text-dark' }}">{{ 'Approved' if c.is_approved else 'Pending' }}</span></td>
+                        <td><span class="badge {{ 'bg-success' if c.is_active else 'bg-danger' }}">{{ 'Active' if c.is_active else 'Blacklisted' }}</span></td>
+                        <td class="d-flex gap-1">
+                            {% if not c.is_approved and c.is_active %}
+                            <form method="POST" action="{{ url_for('approve_company', company_id=c.id) }}">
+                                <button class="btn btn-success btn-sm">✅ Approve</button>
+                            </form>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('toggle_company', company_id=c.id) }}">
+                                <button class="btn btn-sm {{ 'btn-warning' if c.is_active else 'btn-success' }}">
+                                    {{ '🚫 Blacklist' if c.is_active else '✅ Activate' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">No companies found.</div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

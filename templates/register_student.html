@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Register Student - PlaceMe{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:900px">
+  <div class="row g-0 shadow-lg rounded-4 overflow-hidden">
+    <div class="col-md-4 d-none d-md-flex flex-column justify-content-center p-4 text-white" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">
+      <h3 class="fw-bold mb-3">Join 500+ Students! 🚀</h3>
+      <p class="opacity-75">Create your profile and start applying today.</p>
+      <ul class="list-unstyled mt-3">
+        <li class="mb-2">📋 One-click Applications</li>
+        <li class="mb-2">📊 Real-time Status</li>
+        <li class="mb-2">🎯 Personalized Matches</li>
+        <li class="mb-2">📄 Resume Upload</li>
+      </ul>
+    </div>
+    <div class="col-md-8 bg-white p-5">
+      <h4 class="fw-bold mb-1">Student Registration</h4>
+      <p class="text-muted mb-4">Fill in your details to get started</p>
+      <form method="POST" id="regForm" novalidate>
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Full Name <span class="text-danger">*</span></label><input type="text" name="name" class="form-control" required minlength="2" placeholder="Riya Sharma"></div>
+          <div class="col-md-6"><label class="form-label">Email <span class="text-danger">*</span></label><input type="email" name="email" class="form-control" required placeholder="riya@college.edu"></div>
+          <div class="col-md-6"><label class="form-label">Password <span class="text-danger">*</span></label><input type="password" name="password" id="pw1" class="form-control" required minlength="6" placeholder="Min 6 characters"></div>
+          <div class="col-md-6"><label class="form-label">Confirm Password <span class="text-danger">*</span></label><input type="password" name="confirm_password" id="pw2" class="form-control" required placeholder="Repeat password"></div>
+          <div class="col-md-6"><label class="form-label">Phone</label><input type="text" name="phone" class="form-control" pattern="[0-9]{10}" placeholder="9876543210"></div>
+          <div class="col-md-6"><label class="form-label">CGPA (out of 10)</label><input type="number" name="cgpa" class="form-control" step="0.01" min="0" max="10" placeholder="e.g. 8.5"></div>
+          <div class="col-md-6"><label class="form-label">Branch</label><select name="branch" class="form-select"><option value="">Select Branch</option>{% for b in ['CSE','IT','ECE','EEE','MECH','CIVIL','MBA','MCA'] %}<option>{{ b }}</option>{% endfor %}</select></div>
+          <div class="col-md-6"><label class="form-label">Year of Passing</label><select name="year" class="form-select"><option value="">Select Year</option>{% for y in ['2024','2025','2026','2027'] %}<option>{{ y }}</option>{% endfor %}</select></div>
+          <div class="col-12"><label class="form-label">Skills <span class="text-muted small">(comma separated)</span></label><input type="text" name="skills" class="form-control" placeholder="Python, React, SQL..."></div>
+          <div class="col-12"><button type="submit" class="btn btn-primary w-100">Create My Profile →</button></div>
+        </div>
+      </form>
+      <p class="text-center text-muted small mt-3">Already registered? <a href="{{ url_for('login') }}">Login here</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('regForm').addEventListener('submit', function(e) {
+    if (document.getElementById('pw1').value !== document.getElementById('pw2').value) {
+        e.preventDefault(); alert('Passwords do not match!');
+    }
+});
+</script>
+{% endblock %}

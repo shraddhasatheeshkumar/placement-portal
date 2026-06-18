@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}Company Dashboard - PlaceMe{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex" style="min-height:calc(100vh - 62px)">
+    <div class="sidebar-dark d-flex flex-column p-3" style="width:240px;flex-shrink:0">
+      <div class="text-center py-3 mb-2">
+        <div class="avatar-lg mx-auto mb-2" style="background:linear-gradient(135deg,#374151,#111827)">{{ company.name[0] }}</div>
+        <h6 class="text-white mb-0 fw-bold">{{ company.name }}</h6>
+        <small class="text-white-50">{{ company.industry or 'Company' }}</small>
+      </div>
+      <nav class="nav flex-column gap-1">
+        <button class="sb-btn active" onclick="show('drives',this)">📋 My Drives</button>
+        <button class="sb-btn" onclick="show('stats',this)">📊 Stats</button>
+        <a href="{{ url_for('create_drive') }}" class="sb-btn text-decoration-none">➕ Post New Drive</a>
+        <a href="{{ url_for('edit_company_profile') }}" class="sb-btn text-decoration-none">🏢 Edit Profile</a>
+      </nav>
+      <div class="mt-3 p-2 rounded" style="background:rgba(255,255,255,0.05)">
+        <small class="text-white-50">Total Applicants</small>
+        <div class="text-white fw-bold fs-4">{{ total_applicants }}</div>
+      </div>
+    </div>
+    <div class="flex-grow-1 p-4 bg-light">
+      <div id="drives" class="section">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><h4 class="fw-bold mb-0">Welcome, {{ company.name }}! 🏢</h4><p class="text-muted mb-0">{{ drives|length }} drives posted</p></div>
+          <a href="{{ url_for('create_drive') }}" class="btn btn-primary">+ Post Drive</a>
+        </div>
+        {% if drives %}
+        <div class="row g-3">
+          {% for drive in drives %}
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+              <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div><span class="badge status-{{ drive.status.lower() }} mb-1">{{ drive.status }}</span><h6 class="fw-bold mb-0">{{ drive.title }}</h6><small class="text-muted">{{ drive.role }} · {{ drive.package or '—' }}</small></div>
+                  <div class="text-center"><div class="fs-3 fw-bold text-primary">{{ drive.applications|length }}</div><small class="text-muted">Applicants</small></div>
+                </div>
+                <div class="d-flex gap-2 flex-wrap mt-2">
+                  <a href="{{ url_for('view_applications', drive_id=drive.id) }}" class="btn btn-sm btn-outline-primary">👥 View Apps</a>
+                  <a href="{{ url_for('edit_drive', drive_id=drive.id) }}" class="btn btn-sm btn-outline-secondary">✏️ Edit</a>
+                  {% if drive.status != 'Closed' %}
+                  <form method="POST" action="{{ url_for('close_drive', drive_id=drive.id) }}" class="d-inline" onsubmit="return confirm('Close this drive?')"><button class="btn btn-sm btn-outline-warning">🔒 Close</button></form>
+                  {% endif %}
+                  <form method="POST" action="{{ url_for('delete_drive', drive_id=drive.id) }}" class="d-inline" onsubmit="return confirm('Delete permanently?')"><button class="btn btn-sm btn-outline-danger">🗑️</button></form>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5"><div class="fs-1">📋</div><h5>No drives yet</h5><a href="{{ url_for('create_drive') }}" class="btn btn-primary mt-2">+ Post Drive</a></div>
+        {% endif %}
+      </div>
+      <div id="stats" class="section" style="display:none">
+        <h4 class="fw-bold mb-4">📊 Statistics</h4>
+        <div class="row g-3 mb-4">
+          <div class="col-md-3"><div class="card border-0 shadow-sm text-center p-3"><div class="fs-2">📋</div><div class="fs-3 fw-bold">{{ drives|length }}</div><div class="text-muted">Total Drives</div></div></div>
+          <div class="col-md-3"><div class="card border-0 shadow-sm text-center p-3"><div class="fs-2">👥</div><div class="fs-3 fw-bold text-primary">{{ total_applicants }}</div><div class="text-muted">Applicants</div></div></div>
+          <div class="col-md-3"><div class="card border-0 shadow-sm text-center p-3"><div class="fs-2">✅</div><div class="fs-3 fw-bold text-success">{{ drives | selectattr('status', 'equalto', 'Active') | list | length }}</div><div class="text-muted">Active</div></div></div>
+          <div class="col-md-3"><div class="card border-0 shadow-sm text-center p-3"><div class="fs-2">⏳</div><div class="fs-3 fw-bold text-warning">{{ drives | selectattr('status', 'equalto', 'Pending') | list | length }}</div><div class="text-muted">Pending</div></div></div>
+        </div>
+        <div class="card border-0 shadow-sm p-3"><h6 class="fw-bold mb-3">Applicants per Drive</h6><canvas id="driveChart" height="150"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+function show(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    document.querySelectorAll('.sb-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    if (id === 'stats') initChart();
+}
+let chartInited = false;
+function initChart() {
+    if (chartInited) return; chartInited = true;
+    new Chart(document.getElementById('driveChart'), {
+        type: 'bar',
+        data: { labels: [{% for d in drives %}'{{ d.title[:20] }}'{% if not loop.last %},{% endif %}{% endfor %}], datasets: [{ label: 'Applicants', data: [{% for d in drives %}{{ d.applications|length }}{% if not loop.last %},{% endif %}{% endfor %}], backgroundColor: '#6366f1', borderRadius: 6 }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+}
+</script>
+{% endblock %}

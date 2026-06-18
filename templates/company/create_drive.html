@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Post Drive - PlaceMe{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:700px">
+    <a href="{{ url_for('company_dashboard') }}" class="btn btn-outline-secondary btn-sm mb-3">← Back</a>
+    <h4 class="fw-bold mb-2">➕ Post New Placement Drive</h4>
+    <div class="alert alert-info small mb-4">📋 Your drive will be submitted for admin approval before going live.</div>
+    <form method="POST" id="driveForm" novalidate>
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12"><label class="form-label">Drive Title *</label><input type="text" name="title" class="form-control" required placeholder="e.g. Software Engineer - 2025 Batch"></div>
+                    <div class="col-md-6"><label class="form-label">Job Role</label><input type="text" name="role" class="form-control" placeholder="e.g. Software Engineer"></div>
+                    <div class="col-md-6"><label class="form-label">Package (CTC)</label><input type="text" name="package" class="form-control" placeholder="e.g. 6 LPA"></div>
+                    <div class="col-md-6"><label class="form-label">Minimum CGPA</label><input type="number" name="eligibility_cgpa" class="form-control" step="0.1" min="0" max="10" placeholder="e.g. 7.0"></div>
+                    <div class="col-md-6"><label class="form-label">Eligible Branches</label><input type="text" name="eligible_branches" class="form-control" placeholder="CSE, IT, ECE"></div>
+                    <div class="col-md-6"><label class="form-label">Last Date to Apply</label><input type="date" name="last_date" class="form-control"></div>
+                    <div class="col-md-6"><label class="form-label">Drive Date</label><input type="date" name="drive_date" class="form-control"></div>
+                    <div class="col-12"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="4" placeholder="Job description, requirements, process..."></textarea></div>
+                </div>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">🚀 Submit for Approval</button>
+            <a href="{{ url_for('company_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard - PlaceMe{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex" style="min-height:calc(100vh - 62px)">
+    <div class="sidebar-dark d-flex flex-column p-3" style="width:240px;min-height:100%;flex-shrink:0">
+      <div class="text-center py-3 mb-2">
+        <div class="avatar-lg mx-auto mb-2" style="background:linear-gradient(135deg,#7c3aed,#db2777)">🛡</div>
+        <h6 class="text-white mb-0 fw-bold">Admin Panel</h6>
+        <small class="text-white-50">Placement Cell</small>
+      </div>
+      <nav class="nav flex-column gap-1">
+        <button class="sb-btn active" onclick="show('overview',this)">📊 Overview</button>
+        <button class="sb-btn" onclick="show('pending',this)">⏳ Approvals {% if pending_companies + pending_drives > 0 %}<span class="badge bg-danger ms-auto">{{ pending_companies + pending_drives }}</span>{% endif %}</button>
+        <button class="sb-btn" onclick="show('students',this)">🎒 Students <span class="badge bg-secondary ms-auto">{{ students|length }}</span></button>
+        <button class="sb-btn" onclick="show('companies',this)">🏢 Companies <span class="badge bg-secondary ms-auto">{{ companies|length }}</span></button>
+        <button class="sb-btn" onclick="show('drives',this)">📋 Drives <span class="badge bg-secondary ms-auto">{{ drives|length }}</span></button>
+        <button class="sb-btn" onclick="show('charts',this)">📈 Analytics</button>
+        <a href="{{ url_for('admin_search') }}" class="sb-btn text-decoration-none">🔍 Search</a>
+        <hr class="border-secondary">
+        <a href="/api/stats" target="_blank" class="sb-btn text-decoration-none">🔌 API: Stats</a>
+        <a href="/api/drives" target="_blank" class="sb-btn text-decoration-none">🔌 API: Drives</a>
+      </nav>
+    </div>
+    <div class="flex-grow-1 p-4 bg-light">
+
+      <div id="overview" class="section">
+        <h4 class="fw-bold mb-4">📊 Overview</h4>
+        <div class="row g-3 mb-4">
+          <div class="col-md-2 col-4"><div class="card text-center border-0 shadow-sm p-3"><div class="fs-2">🎒</div><div class="fs-3 fw-bold text-primary">{{ students|length }}</div><div class="text-muted small">Students</div></div></div>
+          <div class="col-md-2 col-4"><div class="card text-center border-0 shadow-sm p-3"><div class="fs-2">🏢</div><div class="fs-3 fw-bold text-success">{{ companies|length }}</div><div class="text-muted small">Companies</div></div></div>
+          <div class="col-md-2 col-4"><div class="card text-center border-0 shadow-sm p-3"><div class="fs-2">📋</div><div class="fs-3 fw-bold text-info">{{ drives|length }}</div><div class="text-muted small">Drives</div></div></div>
+          <div class="col-md-2 col-4"><div class="card text-center border-0 shadow-sm p-3"><div class="fs-2">📩</div><div class="fs-3 fw-bold text-warning">{{ applications|length }}</div><div class="text-muted small">Applications</div></div></div>
+          <div class="col-md-2 col-4"><div class="card text-center border-0 shadow-sm p-3"><div class="fs-2">🎉</div><div class="fs-3 fw-bold text-danger">{{ placed_count }}</div><div class="text-muted small">Placed</div></div></div>
+          <div class="col-md-2 col-4"><div class="card text-center border-0 shadow-sm p-3 border-warning"><div class="fs-2">⏳</div><div class="fs-3 fw-bold text-warning">{{ pending_companies + pending_drives }}</div><div class="text-muted small">Pending</div></div></div>
+        </div>
+        <h6 class="fw-bold mb-3">🔥 Recent Drives</h6>
+        <div class="card border-0 shadow-sm">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>Company</th><th>Drive</th><th>Package</th><th>Status</th><th>Applicants</th></tr></thead>
+              <tbody>
+                {% for drive in drives[:8] %}
+                <tr><td>{{ drive.company.name }}</td><td>{{ drive.title }}</td><td>{{ drive.package or '—' }}</td><td><span class="badge status-{{ drive.status.lower() }}">{{ drive.status }}</span></td><td>{{ drive.applications|length }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="pending" class="section" style="display:none">
+        <h4 class="fw-bold mb-4">⏳ Pending Approvals</h4>
+        <h6 class="fw-bold mb-2">🏢 Company Registrations</h6>
+        {% set pending_cos = companies | selectattr('is_approved', 'equalto', False) | selectattr('is_active', 'equalto', True) | list %}
+        {% if pending_cos %}
+        <div class="row g-3 mb-4">
+          {% for c in pending_cos %}
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <div class="avatar-sm">{{ c.name[0] }}</div>
+                  <div><strong>{{ c.name }}</strong><br><small class="text-muted">{{ c.email }}</small></div>
+                </div>
+                <span class="badge bg-secondary">{{ c.industry or 'N/A' }}</span>
+                <p class="small text-muted mt-2">{{ (c.description or '')[:80] }}</p>
+                <div class="d-flex gap-2">
+                  <form method="POST" action="{{ url_for('approve_company', company_id=c.id) }}" class="d-inline"><button class="btn btn-success btn-sm">✅ Approve</button></form>
+                  <form method="POST" action="{{ url_for('reject_company', company_id=c.id) }}" class="d-inline"><button class="btn btn-danger btn-sm">❌ Reject</button></form>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}<div class="alert alert-success">No pending company registrations.</div>{% endif %}
+
+        <h6 class="fw-bold mb-2">📋 Drive Approvals</h6>
+        {% set pending_drvs = drives | selectattr('status', 'equalto', 'Pending') | list %}
+        {% if pending_drvs %}
+        <div class="card border-0 shadow-sm">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>Company</th><th>Drive</th><th>Role</th><th>Package</th><th>Min CGPA</th><th>Actions</th></tr></thead>
+              <tbody>
+                {% for d in pending_drvs %}
+                <tr>
+                  <td>{{ d.company.name }}</td>
+                  <td><strong>{{ d.title }}</strong></td>
+                  <td>{{ d.role or '—' }}</td><td>{{ d.package or '—' }}</td><td>{{ d.eligibility_cgpa or 'Any' }}</td>
+                  <td>
+                    <form method="POST" action="{{ url_for('approve_drive', drive_id=d.id) }}" class="d-inline"><button class="btn btn-success btn-sm">✅ Approve</button></form>
+                    <form method="POST" action="{{ url_for('reject_drive', drive_id=d.id) }}" class="d-inline ms-1"><button class="btn btn-danger btn-sm">❌ Reject</button></form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% else %}<div class="alert alert-success">No pending drives.</div>{% endif %}
+      </div>
+
+      <div id="students" class="section" style="display:none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fw-bold mb-0">🎒 All Students</h4>
+          <a href="{{ url_for('admin_search') }}?type=students" class="btn btn-outline-primary btn-sm">🔍 Search</a>
+        </div>
+        <div class="card border-0 shadow-sm">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>ID</th><th>Name</th><th>Branch</th><th>CGPA</th><th>Phone</th><th>Apps</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                {% for s in students %}
+                <tr class="{{ '' if s.is_active else 'table-danger opacity-75' }}">
+                  <td>{{ s.id }}</td>
+                  <td><div class="d-flex align-items-center gap-2"><div class="avatar-xs">{{ s.name[0] }}</div><div><strong>{{ s.name }}</strong><br><small>{{ s.email }}</small></div></div></td>
+                  <td>{{ s.branch or '—' }}</td>
+                  <td>{% if s.cgpa %}<span class="badge {{ 'bg-success' if s.cgpa >= 7 else 'bg-warning text-dark' }}">{{ s.cgpa }}</span>{% else %}—{% endif %}</td>
+                  <td>{{ s.phone or '—' }}</td>
+                  <td>{{ s.applications|length }}</td>
+                  <td><span class="badge {{ 'bg-success' if s.is_active else 'bg-danger' }}">{{ 'Active' if s.is_active else 'Blacklisted' }}</span></td>
+                  <td><form method="POST" action="{{ url_for('toggle_student', student_id=s.id) }}"><button class="btn btn-sm {{ 'btn-warning' if s.is_active else 'btn-success' }}">{{ '🚫 Blacklist' if s.is_active else '✅ Activate' }}</button></form></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="companies" class="section" style="display:none">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fw-bold mb-0">🏢 All Companies</h4>
+          <a href="{{ url_for('admin_search') }}?type=companies" class="btn btn-outline-primary btn-sm">🔍 Search</a>
+        </div>
+        <div class="card border-0 shadow-sm">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>Company</th><th>Industry</th><th>Drives</th><th>Approval</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>
+                {% for c in companies %}
+                <tr class="{{ '' if c.is_active else 'table-danger opacity-75' }}">
+                  <td><div class="d-flex align-items-center gap-2"><div class="avatar-xs">{{ c.name[0] }}</div><div><strong>{{ c.name }}</strong><br><small>{{ c.email }}</small></div></div></td>
+                  <td>{{ c.industry or '—' }}</td><td>{{ c.drives|length }}</td>
+                  <td><span class="badge {{ 'bg-success' if c.is_approved else 'bg-warning text-dark' }}">{{ 'Approved' if c.is_approved else 'Pending' }}</span></td>
+                  <td><span class="badge {{ 'bg-success' if c.is_active else 'bg-danger' }}">{{ 'Active' if c.is_active else 'Blacklisted' }}</span></td>
+                  <td class="d-flex gap-1 flex-wrap">
+                    {% if not c.is_approved and c.is_active %}<form method="POST" action="{{ url_for('approve_company', company_id=c.id) }}" class="d-inline"><button class="btn btn-success btn-sm">✅</button></form>{% endif %}
+                    <form method="POST" action="{{ url_for('toggle_company', company_id=c.id) }}" class="d-inline"><button class="btn btn-sm {{ 'btn-warning' if c.is_active else 'btn-success' }}">{{ '🚫' if c.is_active else '✅' }}</button></form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="drives" class="section" style="display:none">
+        <h4 class="fw-bold mb-3">📋 All Drives</h4>
+        <div class="card border-0 shadow-sm">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light"><tr><th>Title</th><th>Company</th><th>Role</th><th>Package</th><th>Status</th><th>Applicants</th><th>Actions</th></tr></thead>
+              <tbody>
+                {% for d in drives %}
+                <tr>
+                  <td><strong>{{ d.title }}</strong></td><td>{{ d.company.name }}</td><td>{{ d.role or '—' }}</td><td>{{ d.package or '—' }}</td>
+                  <td><span class="badge status-{{ d.status.lower() }}">{{ d.status }}</span></td><td>{{ d.applications|length }}</td>
+                  <td class="d-flex gap-1 flex-wrap">
+                    {% if d.status == 'Pending' %}
+                    <form method="POST" action="{{ url_for('approve_drive', drive_id=d.id) }}" class="d-inline"><button class="btn btn-success btn-sm">✅</button></form>
+                    <form method="POST" action="{{ url_for('reject_drive', drive_id=d.id) }}" class="d-inline"><button class="btn btn-danger btn-sm">❌</button></form>
+                    {% elif d.status == 'Active' %}
+                    <form method="POST" action="{{ url_for('reject_drive', drive_id=d.id) }}" class="d-inline"><button class="btn btn-warning btn-sm">🔒 Close</button></form>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="charts" class="section" style="display:none">
+        <h4 class="fw-bold mb-4">📈 Placement Analytics</h4>
+        <div class="row g-4">
+          <div class="col-md-6"><div class="card border-0 shadow-sm p-3"><h6 class="fw-bold mb-3">Application Status</h6><canvas id="statusChart" height="250"></canvas></div></div>
+          <div class="col-md-6"><div class="card border-0 shadow-sm p-3"><h6 class="fw-bold mb-3">Students by Branch</h6><canvas id="branchChart" height="250"></canvas></div></div>
+          <div class="col-md-6"><div class="card border-0 shadow-sm p-3"><h6 class="fw-bold mb-3">Company Approval Status</h6><canvas id="companyChart" height="250"></canvas></div></div>
+          <div class="col-md-6"><div class="card border-0 shadow-sm p-3"><h6 class="fw-bold mb-3">Drive Status Overview</h6><canvas id="driveChart" height="250"></canvas></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+function show(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    document.querySelectorAll('.sb-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    if (id === 'charts') initCharts();
+}
+let chartsInited = false;
+function initCharts() {
+    if (chartsInited) return; chartsInited = true;
+    const statusData = {{ status_stats | tojson }};
+    new Chart(document.getElementById('statusChart'), { type: 'doughnut', data: { labels: Object.keys(statusData), datasets: [{ data: Object.values(statusData), backgroundColor: ['#6366f1','#f59e0b','#10b981','#ef4444'], borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom' } } } });
+    const branchData = {{ branch_stats | tojson }};
+    new Chart(document.getElementById('branchChart'), { type: 'bar', data: { labels: Object.keys(branchData), datasets: [{ label: 'Students', data: Object.values(branchData), backgroundColor: '#6366f1', borderRadius: 6 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+    const companies = {{ companies | length }};
+    const approved = {{ companies | selectattr('is_approved') | list | length }};
+    new Chart(document.getElementById('companyChart'), { type: 'pie', data: { labels: ['Approved','Pending'], datasets: [{ data: [approved, companies - approved], backgroundColor: ['#10b981','#f59e0b'], borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom' } } } });
+    const driveStatuses = {};
+    {% for d in drives %}driveStatuses['{{ d.status }}'] = (driveStatuses['{{ d.status }}'] || 0) + 1;{% endfor %}
+    new Chart(document.getElementById('driveChart'), { type: 'bar', data: { labels: Object.keys(driveStatuses), datasets: [{ label: 'Drives', data: Object.values(driveStatuses), backgroundColor: ['#6366f1','#10b981','#ef4444','#f59e0b'], borderRadius: 6 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+}
+</script>
+{% endblock %}
